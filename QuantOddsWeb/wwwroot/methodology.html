@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mathematical Methodology — QuantOdds Analytics</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #10b981; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px 16px 80px; line-height: 1.65; }
+    .container { max-width: 720px; margin: 0 auto; }
+    .card { background: var(--card); border-radius: 12px; padding: 24px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    h1 { font-size: 1.5rem; color: var(--accent); margin-top: 0; }
+    h2 { font-size: 1.15rem; color: #f8fafc; margin-top: 24px; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+    p, li { color: #cbd5e1; font-size: 0.96rem; }
+    .formula { background: #0f172a; border-left: 3px solid var(--accent); padding: 12px 16px; font-family: monospace; font-size: 0.9rem; margin: 14px 0; border-radius: 0 8px 8px 0; color: #6ee7b7; }
+    a.nav-btn { display: inline-block; background: var(--accent); color: #064e3b; text-decoration: none; font-weight: 700; padding: 10px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+      <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+      <a href="/" style="background:#10b981; color:#064e3b; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:700;">Calculator</a>
+      <a href="/methodology.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">Methodology</a>
+      <a href="/about.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">About</a>
+      <a href="/privacy.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">Privacy & Terms</a>
+    </nav>
+
+
+    <div class="card">
+      <h1>How QuantOdds Calculates Fair Football Probabilities</h1>
+      <p>QuantOdds is a statistical modeling tool designed to help sports analysts understand true match probabilities, market efficiency, and disciplined bankroll management using quantitative methods rather than guesswork.</p>
+
+      <h2>1. Time-Decayed Attack & Defense Ratings</h2>
+      <p>Football teams evolve throughout a season due to injuries, tactical adjustments, and transfers. Treating a match from five months ago the same as a match played last weekend distorts modern form. QuantOdds applies exponential time-decay weighting to every completed league fixture:</p>
+      <div class="formula">Weight = e^(-0.005 × Days Since Match)</div>
+      <p>Recent matches carry full statistical influence, while older results gradually fade, ensuring team attack and defense ratings reflect current performance.</p>
+
+      <h2>2. Bayesian Shrinkage (Preventing Small-Sample Extremes)</h2>
+      <p>Early in a football season, a team might play five home matches and concede only one goal. Pure mathematical averages would mistakenly treat that team as nearly unbeatable at home. QuantOdds applies Bayesian regression to the mean by blending observed goals with six virtual league-average matches, preventing extreme outliers until a larger sample size is reached.</p>
+
+      <h2>3. The Bivariate Poisson Goal Matrix</h2>
+      <p>Once expected goals (λ) are calculated for both the home and away sides, QuantOdds builds a 10×10 probability matrix covering every scoreline from 0–0 up to 9–9 using the Poisson probability mass function:</p>
+      <div class="formula">P(x; λ) = (e^(-λ) × λ^x) / x!</div>
+      <p>By summing the corresponding cells in this matrix, the model derives unbiased probabilities for Home Win (1), Draw (X), Away Win (2), Over/Under 2.5 Goals, and Both Teams To Score (BTTS).</p>
+
+      <h2>4. Expected Value (+EV) & Quarter-Kelly Sizing</h2>
+      <p>Sportsbooks include a built-in commission (overround) in their odds. Positive Expected Value (+EV) occurs only when a sportsbook's decimal odds exceed the model's Fair Odds. To protect against natural sporting variance and losing streaks, QuantOdds uses a conservative Quarter-Kelly formula capped at 5% of total bankroll.</p>
+    </div>
+  </div>
+</body>
+</html>

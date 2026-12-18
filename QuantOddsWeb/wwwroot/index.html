@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QuantOdds — Quantitative Football Probabilities & +EV Calculator</title>
+
+  <!-- PASTE YOUR GOOGLE ANALYTICS 4 (GA4) TAG RIGHT HERE WHEN READY -->
+  <!--
+  <script async src="https://googletagmanager.com"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX');
+  </script>
+  -->
+
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #10b981; --danger: #ef4444; }
+    * { box-sizing: border-box; }
+    html, body { overflow-x: hidden; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px 16px 85px; }
+    .container { max-width: 680px; margin: 0 auto; }
+    .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; color: var(--accent); }
+    p.sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
+    .beta-banner { background: rgba(16, 185, 129, 0.12); border: 1px solid var(--accent); color: #6ee7b7; padding: 10px 12px; border-radius: 8px; font-size: 0.84rem; line-height: 1.4; margin-bottom: 16px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
+    select, input, button { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 1rem; }
+    button { background: var(--accent); color: #064e3b; font-weight: 700; border: none; cursor: pointer; margin-top: 16px; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid #334155; font-size: 0.92rem; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge-ev { padding: 14px; border-radius: 8px; margin-top: 14px; font-weight: 600; line-height: 1.45; }
+    .ev-yes { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent); color: #6ee7b7; }
+    .ev-no { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); color: #fca5a5; }
+    .save-btn { background: #059669; color: #ffffff; margin-top: 12px; padding: 10px; font-size: 0.92rem; }
+    .min-warn { margin-top: 8px; font-size: 0.84rem; color: #fcd34d; font-weight: 400; }
+    .disclaimer { font-size: 0.78rem; color: var(--muted); text-align: center; line-height: 1.45; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+        <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+      <a href="/" style="background:#10b981; color:#064e3b; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:700;">Calculator</a>
+      <a href="/methodology.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">Methodology</a>
+      <a href="/about.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">About</a>
+      <a href="/privacy.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">Privacy & Terms</a>
+    </nav>
+
+    <div class="card">
+      <h1>QuantOdds Analytics</h1>
+      <p class="sub">Time-Decayed Poisson Fair Odds & Quarter-Kelly +EV Calculator</p>
+
+      <div class="beta-banner">
+        <strong>Public Beta:</strong> All 7 markets, Quarter-Kelly Bankroll sizing & device bet ledger are <strong>100% free</strong> during our early-access launch.
+      </div>
+
+      <label for="league">1. Select League</label>
+      <select id="league" onchange="loadLeague()">
+        <option value="PL">Premier League (England)</option>
+        <option value="PD">La Liga (Spain)</option>
+        <option value="SA">Serie A (Italy)</option>
+        <option value="BL1">Bundesliga (Germany)</option>
+        <option value="FL1">Ligue 1 (France)</option>
+        <option value="CL">UEFA Champions League</option>
+        <option value="ELC">EFL Championship</option>
+        <option value="DED">Eredivisie (Netherlands)</option>
+        <option value="PPL">Primeira Liga (Portugal)</option>
+      </select>
+
+      <label for="homeTeam">2. Home Team</label>
+      <select id="homeTeam"></select>
+
+      <label for="awayTeam">3. Away Team</label>
+      <select id="awayTeam"></select>
+
+      <button id="calcBtn" onclick="calculateMatch()">Calculate Fair Odds</button>
+    </div>
+
+    <!-- RESULTS & +EV KELLY CARD -->
+    <div id="resultsCard" class="card" style="display:none;">
+      <h2 id="matchTitle" style="font-size:1.15rem; margin-top:0;">Match Probabilities</h2>
+      <table>
+        <thead>
+          <tr><th>Market</th><th>True Prob</th><th>Fair Odds</th></tr>
+        </thead>
+        <tbody id="marketsBody"></tbody>
+      </table>
+
+      <hr style="border-color:#334155; margin:20px 0;" />
+      <h3 style="font-size:1rem; margin:0 0 8px;">+EV (Positive Expected Value) & Quarter-Kelly Stake Check</h3>
+
+      <label for="kellyMarket">Market to Evaluate</label>
+      <select id="kellyMarket">
+        <option value="1">Home Win (1)</option>
+        <option value="X">Draw (X)</option>
+        <option value="2">Away Win (2)</option>
+        <option value="O25">Over 2.5 Goals</option>
+        <option value="U25">Under 2.5 Goals</option>
+        <option value="BTTS_Y">Both Teams To Score (Yes)</option>
+        <option value="BTTS_N">Both Teams To Score (No)</option>
+      </select>
+
+      <label for="bookieOdds">Best Bookmaker Odds (e.g., 1xBet / SportyBet)</label>
+      <input type="number" id="bookieOdds" step="0.01" min="1.02" placeholder="e.g. 2.15" />
+
+      <label for="bankroll">Your Total Bankroll </label>
+      <input type="number" id="bankroll" step="100" min="100" value="10000" />
+
+      <button onclick="calculateMatch()">Evaluate Value & Stake</button>
+      <div id="kellyOutput"></div>
+    </div>
+
+    <!-- SAVED DEVICE LEDGER CARD -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <h2 style="font-size:1.1rem; margin:0;">My Saved +EV Ledger</h2>
+        <button onclick="exportLedgerCsv()" style="width:auto; padding:8px 12px; margin:0; font-size:0.82rem;">Export CSV</button>
+      </div>
+      <p class="sub" style="margin-top:6px;">Saved privately on your device to track Closing Line Value (CLV).</p>
+      <div id="ledgerList" style="font-size:0.86rem; color:var(--muted);">No +EV bets saved yet.</div>
+    </div>
+
+    <p class="disclaimer">
+      <strong>18+ Only | Educational & Statistical Analytics Tool:</strong> Probabilities are mathematical estimates derived from historical match scores and do not guarantee future results. Never wager money you cannot afford to lose.
+    </p>
+  </div>
+
+  <script>
+    let latestEvaluatedBet = null;
+
+    async function loadLeague() {
+      const code = document.getElementById('league').value;
+      const btn = document.getElementById('calcBtn');
+      const homeSel = document.getElementById('homeTeam');
+      const awaySel = document.getElementById('awayTeam');
+
+      btn.disabled = true;
+      btn.textContent = 'Loading Teams...';
+      homeSel.innerHTML = '<option value="">Loading...</option>';
+      awaySel.innerHTML = '<option value="">Loading...</option>';
+
+      try {
+        const res = await fetch(`/api/league/${code}`);
+        const data = await res.json();
+
+        homeSel.innerHTML = '';
+        awaySel.innerHTML = '';
+
+        if (res.ok && data.teams && data.teams.length > 0) {
+          data.teams.forEach((team, idx) => {
+            homeSel.add(new Option(team, team, idx === 0, idx === 0));
+            awaySel.add(new Option(team, team, idx === 1, idx === 1));
+          });
+          btn.disabled = false;
+        } else {
+          const msg = data.detail || data.error || 'Could not load teams';
+          homeSel.add(new Option(msg, ''));
+          awaySel.add(new Option(msg, ''));
+        }
+      } catch (err) {
+        homeSel.innerHTML = '<option value="">Network error</option>';
+        awaySel.innerHTML = '<option value="">Network error</option>';
+      }
+      btn.textContent = 'Calculate Fair Odds';
+    }
+
+    async function calculateMatch() {
+      const payload = {
+        league: document.getElementById('league').value,
+        homeTeam: document.getElementById('homeTeam').value,
+        awayTeam: document.getElementById('awayTeam').value,
+        selectedMarket: document.getElementById('kellyMarket').value,
+        bookieOdds: parseFloat(document.getElementById('bookieOdds').value) || 0,
+        bankroll: parseFloat(document.getElementById('bankroll').value) || 0
+      };
+
+      if (!payload.homeTeam || !payload.awayTeam) {
+        alert('Please wait for teams to load first.');
+        return;
+      }
+
+      if (payload.homeTeam === payload.awayTeam) {
+        alert('Home and Away teams cannot be the same.');
+        return;
+      }
+
+      const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (data.error) { alert(data.error); return; }
+
+      const matchTitle = `${payload.homeTeam} vs ${payload.awayTeam}`;
+      document.getElementById('resultsCard').style.display = 'block';
+      document.getElementById('matchTitle').textContent = matchTitle;
+
+      const tbody = document.getElementById('marketsBody');
+      tbody.innerHTML = data.markets.map(m =>
+        `<tr><td>${m.name}</td><td>${m.probabilityPct}%</td><td><strong>${m.fairOdds.toFixed(2)}</strong></td></tr>`
+      ).join('');
+
+      const kellyDiv = document.getElementById('kellyOutput');
+      if (data.kelly) {
+        const k = data.kelly;
+        if (!k.isValue) {
+          latestEvaluatedBet = null;
+          kellyDiv.innerHTML = `<div class="badge-ev ev-no">NO BET (${k.evPercent}% — Expected Value(EV) is Below safety threshold)</div>`;
+        } else {
+          latestEvaluatedBet = {
+            match: matchTitle,
+            market: k.marketName,
+            fairOdds: k.fairOdds,
+            bookieOdds: k.bookieOdds,
+            evPct: k.evPercent,
+            stakeNgn: k.recommendedStakeNgn
+          };
+
+          const minWarning = k.recommendedStakeNgn < 50
+? <div class="min-warn">⚠️ Note: Recommended stake is below most sportsbooks' minimum wager. Do not over-bet just to meet the minimum.</div>
+: '';
+kellyDiv.innerHTML =  <div class="badge-ev ev-yes"> +EV VALUE FOUND (+${k.evPercent}% EV)<br/> Recommended Quarter-Kelly: {k.stakePercent}% → <strong>{k.recommendedStakeNgn.toLocaleString()}</strong> ${minWarning} <button class="save-btn" onclick="saveCurrentBet()">Save to My Device Ledger</button> </div>;
+}
+} else {
+latestEvaluatedBet = null;
+kellyDiv.innerHTML = '';
+}
+}
+function saveCurrentBet() {
+if (!latestEvaluatedBet) return;
+const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
+ledger.unshift({
+date: new Date().toLocaleDateString(),
+match: latestEvaluatedBet.match,
+market: latestEvaluatedBet.market,
+fairOdds: latestEvaluatedBet.fairOdds.toFixed(2),
+bookieOdds: latestEvaluatedBet.bookieOdds.toFixed(2),
+evPct: +${latestEvaluatedBet.evPct}%,
+stakeNgn: ₦${latestEvaluatedBet.stakeNgn.toLocaleString()}
+});
+localStorage.setItem('quantodds_ledger', JSON.stringify(ledger));
+renderLedger();
+alert('Saved to your device ledger!');
+}
+function renderLedger() {
+const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
+const container = document.getElementById('ledgerList');
+if (ledger.length === 0) {
+container.innerHTML = 'No +EV bets saved yet.';
+return;
+}
+container.innerHTML = ledger.map((b, i) => <div style="padding:10px 0; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px;"> <div> <strong style="color:#f8fafc;">${b.match}</strong> — ${b.market}<br/> <span>Fair: ${b.fairOdds} | Taken: ${b.bookieOdds} (${b.evPct}) • <strong>${b.stakeNgn}</strong></span> </div> <button onclick="deleteBet(${i})" style="width:auto; padding:6px 10px; margin:0; background:#334155; color:#fca5a5; font-size:0.78rem;">✕</button> </div>).join('');
+}
+function deleteBet(index) {
+const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
+ledger.splice(index, 1);
+localStorage.setItem('quantodds_ledger', JSON.stringify(ledger));
+renderLedger();
+}
+function exportLedgerCsv() {
+const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
+if (ledger.length === 0) { alert('No saved bets to export.'); return; }
+const header = 'Date,Match,Market,FairOdds,TakenOdds,EV,Stake\n';
+const rows = ledger.map(b => "${b.date}","${b.match}","${b.market}",${b.fairOdds},${b.bookieOdds},${b.evPct},"${b.stakeNgn}").join('\n');
+const blob = new Blob([header + rows], { type: 'text/csv' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = 'quantodds_ledger.csv';
+a.click();
+}
+loadLeague();
+renderLedger();
