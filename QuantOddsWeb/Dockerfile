@@ -1,9 +1,9 @@
-FROM https://microsoft.com AS build
+FROM microsoft.com AS build
 WORKDIR /src
 COPY . .
 RUN dotnet publish -c Release -o /app
 
-FROM https://microsoft.com
+FROM microsoft.com
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080
