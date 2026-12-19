@@ -5,16 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>QuantOdds — Quantitative Football Probabilities & +EV Calculator</title>
 
-  <!-- PASTE YOUR GOOGLE ANALYTICS 4 (GA4) TAG RIGHT HERE WHEN READY -->
-  <!--
-  <script async src="https://googletagmanager.com"></script>
+  
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PNQV5J9M"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX');
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
   </script>
-  -->
+
+  
 
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #10b981; --danger: #ef4444; }
@@ -219,7 +218,7 @@
         var k = data.kelly;
         if (!k.isValue) {
           latestEvaluatedBet = null;
-          kellyDiv.innerHTML = '<div class="badge-ev ev-no">NO BET! (' + k.evPercent + '% EV — is Below safety threshold (:sportsbook odds does not exceed Fair Odds))</div>';
+          kellyDiv.innerHTML = '<div class="badge-ev ev-no">NO BET! (' + k.evPercent + '% EV) — Below the safety threshold of +2.0% of Fair Odds)</div>';
         } else {
           latestEvaluatedBet = {
             match: matchTitle,
