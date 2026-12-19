@@ -22,6 +22,9 @@
     html, body { overflow-x: hidden; margin: 0; padding: 0; }
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px 16px 85px; }
     .container { max-width: 680px; margin: 0 auto; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    nav a { background: #1e293b; color: #6ee7b7; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; border: 1px solid #334155; }
+    nav a.active { background: var(--accent); color: #064e3b; border-color: var(--accent); font-weight: 700; }
     .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
     h1 { font-size: 1.4rem; margin: 0 0 6px; color: var(--accent); }
     p.sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
@@ -43,13 +46,14 @@
 </head>
 <body>
   <div class="container">
-        <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-      <a href="/" style="background:#10b981; color:#064e3b; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:700;">Calculator</a>
-      <a href="/methodology.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">Methodology</a>
-      <a href="/about.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">About</a>
-      <a href="/privacy.html" style="background:#1e293b; color:#6ee7b7; text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; border:1px solid #334155;">Privacy & Terms</a>
+    <nav>
+      <a href="/" class="active">Calculator</a>
+      <a href="/methodology.html">Methodology</a>
+      <a href="/about.html">About</a>
+      <a href="/privacy.html">Privacy & Terms</a>
     </nav>
 
+    <!-- MAIN CALCULATOR CARD -->
     <div class="card">
       <h1>QuantOdds Analytics</h1>
       <p class="sub">Time-Decayed Poisson Fair Odds & Quarter-Kelly +EV Calculator</p>
@@ -206,26 +210,25 @@
         `<tr><td>${m.name}</td><td>${m.probabilityPct}%</td><td><strong>${m.fairOdds.toFixed(2)}</strong></td></tr>`
       ).join('');
 
-      const kellyDiv = document.getElementById('kellyOutput');
-      if (data.kelly) {
-        const k = data.kelly;
-        if (!k.isValue) {
-          latestEvaluatedBet = null;
-          kellyDiv.innerHTML = `<div class="badge-ev ev-no">NO BET (${k.evPercent}% — Expected Value(EV) is Below safety threshold)</div>`;
-        } else {
-          latestEvaluatedBet = {
-            match: matchTitle,
-            market: k.marketName,
-            fairOdds: k.fairOdds,
-            bookieOdds: k.bookieOdds,
-            evPct: k.evPercent,
-            stakeNgn: k.recommendedStakeNgn
-          };
-
-          const minWarning = k.recommendedStakeNgn < 50
-? <div class="min-warn">⚠️ Note: Recommended stake is below most sportsbooks' minimum wager. Do not over-bet just to meet the minimum.</div>
+const kellyDiv = document.getElementById('kellyOutput');
+if (data.kelly) {
+const k = data.kelly;
+if (!k.isValue) {
+latestEvaluatedBet = null;
+kellyDiv.innerHTML = <div class="badge-ev ev-no">NO BET (${k.evPercent}% EV — Below safety threshold)</div>;
+} else {
+latestEvaluatedBet = {
+match: matchTitle,
+market: k.marketName,
+fairOdds: k.fairOdds,
+bookieOdds: k.bookieOdds,
+evPct: k.evPercent,
+stakeNgn: k.recommendedStakeNgn
+};
+const minWarning = k.recommendedStakeNgn < 50
+? <div class="min-warn">Note: Recommended stake is below most sportsbooks' minimum. Do not over-bet just to meet the minimum.</div>
 : '';
-kellyDiv.innerHTML =  <div class="badge-ev ev-yes"> +EV VALUE FOUND (+${k.evPercent}% EV)<br/> Recommended Quarter-Kelly: {k.stakePercent}% → <strong>{k.recommendedStakeNgn.toLocaleString()}</strong> ${minWarning} <button class="save-btn" onclick="saveCurrentBet()">Save to My Device Ledger</button> </div>;
+kellyDiv.innerHTML =  <div class="badge-ev ev-yes"> +EV VALUE FOUND (+${k.evPercent}% EV)<br/> Recommended Quarter-Kelly: ${k.stakePercent}% → <strong>{k.recommendedStakeNgn.toLocaleString()}</strong> ${minWarning} <button class="save-btn" onclick="saveCurrentBet()">Save to My Device Ledger</button> </div>;
 }
 } else {
 latestEvaluatedBet = null;
@@ -255,7 +258,7 @@ if (ledger.length === 0) {
 container.innerHTML = 'No +EV bets saved yet.';
 return;
 }
-container.innerHTML = ledger.map((b, i) => <div style="padding:10px 0; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px;"> <div> <strong style="color:#f8fafc;">${b.match}</strong> — ${b.market}<br/> <span>Fair: ${b.fairOdds} | Taken: ${b.bookieOdds} (${b.evPct}) • <strong>${b.stakeNgn}</strong></span> </div> <button onclick="deleteBet(${i})" style="width:auto; padding:6px 10px; margin:0; background:#334155; color:#fca5a5; font-size:0.78rem;">✕</button> </div>).join('');
+container.innerHTML = ledger.map((b, i) => <div style="padding:10px 0; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px;"> <div> <strong style="color:#f8fafc;">${b.match}</strong> — ${b.market}<br/> <span>Fair: ${b.fairOdds} | Taken: ${b.bookieOdds} (${b.evPct}) • <strong>${b.stakeNgn}</strong></span> </div> <button onclick="deleteBet(${i})" style="width:auto; padding:6px 10px; margin:0; background:#334155; color:#fca5a5; font-size:0.78rem;">✕</butto</div>).join('');
 }
 function deleteBet(index) {
 const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
@@ -275,5 +278,10 @@ a.href = url;
 a.download = 'quantodds_ledger.csv';
 a.click();
 }
+window.addEventListener('DOMContentLoaded', () => {
 loadLeague();
 renderLedger();
+});
+  </script>
+ </body>
+</html>
