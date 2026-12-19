@@ -108,7 +108,7 @@
         <option value="BTTS_N">Both Teams To Score (No)</option>
       </select>
 
-      <label for="bookieOdds">Best Bookmaker Odds (e.g., 1xBet / SportyBet)</label>
+      <label for="bookieOdds">Best Sportsbooks Odds (e.g., 1xBet / SportyBet)</label>
       <input type="number" id="bookieOdds" step="0.01" min="1.02" placeholder="e.g. 2.15" />
 
       <label for="bankroll">Your Total Bankroll </label>
@@ -219,7 +219,7 @@
         var k = data.kelly;
         if (!k.isValue) {
           latestEvaluatedBet = null;
-          kellyDiv.innerHTML = '<div class="badge-ev ev-no">NO BET (' + k.evPercent + '% EV — Below safety threshold)</div>';
+          kellyDiv.innerHTML = '<div class="badge-ev ev-no">NO BET! (' + k.evPercent + '% EV — is Below safety threshold (:sportsbook odds does not exceed Fair Odds))</div>';
         } else {
           latestEvaluatedBet = {
             match: matchTitle,
@@ -231,15 +231,15 @@
           };
 
           var minWarning = k.recommendedStakeNgn < 50
-            ? '<div class="min-warn">Note: Recommended stake is below most sportsbooks minimum. Do not over-bet just to meet the minimum.</div>'
+            ? '<div class="min-warn">Note: Recommended stake is below most sportsbooks minimum wager. Do not over-bet just to meet the minimum.</div>'
             : '';
 
           kellyDiv.innerHTML =
             '<div class="badge-ev ev-yes">' +
             '+EV VALUE FOUND (+' + k.evPercent + '% EV)<br/>' +
-            'Recommended Quarter-Kelly: ' + k.stakePercent + '% &rarr; <strong>' + k.recommendedStakeNgn.toLocaleString() + '</strong>' +
+            'Recommended Quarter-Kelly: ' + k.stakePercent + '% &rarr; <strong>' + k.recommendedStakeNgn.toLocaleString() + '</strong>' + 'of your total Bankroll' +
             minWarning +
-            '<button class="save-btn" onclick="saveCurrentBet()">Save to My Device Ledger</button>' +
+            '<button class="save-btn" onclick="saveCurrentBet()">Save to My Ledger</button>' +
             '</div>';
         }
       } else {
@@ -258,11 +258,11 @@
         fairOdds: latestEvaluatedBet.fairOdds.toFixed(2),
         bookieOdds: latestEvaluatedBet.bookieOdds.toFixed(2),
         evPct: '+' + latestEvaluatedBet.evPct + '%',
-        stakeNgn: '₦' + latestEvaluatedBet.stakeNgn.toLocaleString()
+        stakeNgn: latestEvaluatedBet.stakeNgn.toLocaleString()
       });
       localStorage.setItem('quantodds_ledger', JSON.stringify(ledger));
       renderLedger();
-      alert('Saved to your device ledger!');
+      alert('Saved to your ledger!');
     }
 
     function renderLedger() {
