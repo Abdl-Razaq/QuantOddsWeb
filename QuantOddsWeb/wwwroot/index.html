@@ -133,14 +133,14 @@
     </p>
   </div>
 
-  <script>
-    let latestEvaluatedBet = null;
+    <script>
+    var latestEvaluatedBet = null;
 
     async function loadLeague() {
-      const code = document.getElementById('league').value;
-      const btn = document.getElementById('calcBtn');
-      const homeSel = document.getElementById('homeTeam');
-      const awaySel = document.getElementById('awayTeam');
+      var code = document.getElementById('league').value;
+      var btn = document.getElementById('calcBtn');
+      var homeSel = document.getElementById('homeTeam');
+      var awaySel = document.getElementById('awayTeam');
 
       btn.disabled = true;
       btn.textContent = 'Loading Teams...';
@@ -148,20 +148,21 @@
       awaySel.innerHTML = '<option value="">Loading...</option>';
 
       try {
-        const res = await fetch(`/api/league/${code}`);
-        const data = await res.json();
+        var res = await fetch('/api/league/' + code);
+        var data = await res.json();
 
         homeSel.innerHTML = '';
         awaySel.innerHTML = '';
 
         if (res.ok && data.teams && data.teams.length > 0) {
-          data.teams.forEach((team, idx) => {
-            homeSel.add(new Option(team, team, idx === 0, idx === 0));
-            awaySel.add(new Option(team, team, idx === 1, idx === 1));
-          });
+          for (var i = 0; i < data.teams.length; i++) {
+            var team = data.teams[i];
+            homeSel.add(new Option(team, team, i === 0, i === 0));
+            awaySel.add(new Option(team, team, i === 1, i === 1));
+          }
           btn.disabled = false;
         } else {
-          const msg = data.detail || data.error || 'Could not load teams';
+          var msg = data.detail || data.error || 'Could not load teams';
           homeSel.add(new Option(msg, ''));
           awaySel.add(new Option(msg, ''));
         }
@@ -173,7 +174,7 @@
     }
 
     async function calculateMatch() {
-      const payload = {
+      var payload = {
         league: document.getElementById('league').value,
         homeTeam: document.getElementById('homeTeam').value,
         awayTeam: document.getElementById('awayTeam').value,
@@ -192,96 +193,122 @@
         return;
       }
 
-      const res = await fetch('/api/predict', {
+      var res = await fetch('/api/predict', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 
-      const data = await res.json();
+      var data = await res.json();
       if (data.error) { alert(data.error); return; }
 
-      const matchTitle = `${payload.homeTeam} vs ${payload.awayTeam}`;
+      var matchTitle = payload.homeTeam + ' vs ' + payload.awayTeam;
       document.getElementById('resultsCard').style.display = 'block';
       document.getElementById('matchTitle').textContent = matchTitle;
 
-      const tbody = document.getElementById('marketsBody');
-      tbody.innerHTML = data.markets.map(m =>
-        `<tr><td>${m.name}</td><td>${m.probabilityPct}%</td><td><strong>${m.fairOdds.toFixed(2)}</strong></td></tr>`
-      ).join('');
+      var tbody = document.getElementById('marketsBody');
+      var rowsHtml = '';
+      for (var i = 0; i < data.markets.length; i++) {
+        var m = data.markets[i];
+        rowsHtml += '<tr><td>' + m.name + '</td><td>' + m.probabilityPct + '%</td><td><strong>' + m.fairOdds.toFixed(2) + '</strong></td></tr>';
+      }
+      tbody.innerHTML = rowsHtml;
 
-const kellyDiv = document.getElementById('kellyOutput');
-if (data.kelly) {
-const k = data.kelly;
-if (!k.isValue) {
-latestEvaluatedBet = null;
-kellyDiv.innerHTML = <div class="badge-ev ev-no">NO BET (${k.evPercent}% EV — Below safety threshold)</div>;
-} else {
-latestEvaluatedBet = {
-match: matchTitle,
-market: k.marketName,
-fairOdds: k.fairOdds,
-bookieOdds: k.bookieOdds,
-evPct: k.evPercent,
-stakeNgn: k.recommendedStakeNgn
-};
-const minWarning = k.recommendedStakeNgn < 50
-? <div class="min-warn">Note: Recommended stake is below most sportsbooks' minimum. Do not over-bet just to meet the minimum.</div>
-: '';
-kellyDiv.innerHTML =  <div class="badge-ev ev-yes"> +EV VALUE FOUND (+${k.evPercent}% EV)<br/> Recommended Quarter-Kelly: ${k.stakePercent}% → <strong>{k.recommendedStakeNgn.toLocaleString()}</strong> ${minWarning} <button class="save-btn" onclick="saveCurrentBet()">Save to My Device Ledger</button> </div>;
-}
-} else {
-latestEvaluatedBet = null;
-kellyDiv.innerHTML = '';
-}
-}
-function saveCurrentBet() {
-if (!latestEvaluatedBet) return;
-const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
-ledger.unshift({
-date: new Date().toLocaleDateString(),
-match: latestEvaluatedBet.match,
-market: latestEvaluatedBet.market,
-fairOdds: latestEvaluatedBet.fairOdds.toFixed(2),
-bookieOdds: latestEvaluatedBet.bookieOdds.toFixed(2),
-evPct: +${latestEvaluatedBet.evPct}%,
-stakeNgn: ₦${latestEvaluatedBet.stakeNgn.toLocaleString()}
-});
-localStorage.setItem('quantodds_ledger', JSON.stringify(ledger));
-renderLedger();
-alert('Saved to your device ledger!');
-}
-function renderLedger() {
-const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
-const container = document.getElementById('ledgerList');
-if (ledger.length === 0) {
-container.innerHTML = 'No +EV bets saved yet.';
-return;
-}
-container.innerHTML = ledger.map((b, i) => <div style="padding:10px 0; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px;"> <div> <strong style="color:#f8fafc;">${b.match}</strong> — ${b.market}<br/> <span>Fair: ${b.fairOdds} | Taken: ${b.bookieOdds} (${b.evPct}) • <strong>${b.stakeNgn}</strong></span> </div> <button onclick="deleteBet(${i})" style="width:auto; padding:6px 10px; margin:0; background:#334155; color:#fca5a5; font-size:0.78rem;">✕</butto</div>).join('');
-}
-function deleteBet(index) {
-const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
-ledger.splice(index, 1);
-localStorage.setItem('quantodds_ledger', JSON.stringify(ledger));
-renderLedger();
-}
-function exportLedgerCsv() {
-const ledger = JSON.parse(localStorage.getItem('quantodds_ledger') || '[]');
-if (ledger.length === 0) { alert('No saved bets to export.'); return; }
-const header = 'Date,Match,Market,FairOdds,TakenOdds,EV,Stake\n';
-const rows = ledger.map(b => "${b.date}","${b.match}","${b.market}",${b.fairOdds},${b.bookieOdds},${b.evPct},"${b.stakeNgn}").join('\n');
-const blob = new Blob([header + rows], { type: 'text/csv' });
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = 'quantodds_ledger.csv';
-a.click();
-}
-window.addEventListener('DOMContentLoaded', () => {
-loadLeague();
-renderLedger();
-});
+      var kellyDiv = document.getElementById('kellyOutput');
+      if (data.kelly) {
+        var k = data.kelly;
+        if (!k.isValue) {
+          latestEvaluatedBet = null;
+          kellyDiv.innerHTML = '<div class="badge-ev ev-no">NO BET (' + k.evPercent + '% EV — Below safety threshold)</div>';
+        } else {
+          latestEvaluatedBet = {
+            match: matchTitle,
+            market: k.marketName,
+            fairOdds: k.fairOdds,
+            bookieOdds: k.bookieOdds,
+            evPct: k.evPercent,
+            stakeNgn: k.recommendedStakeNgn
+          };
+
+          var minWarning = k.recommendedStakeNgn < 50
+            ? '<div class="min-warn">Note: Recommended stake is below most sportsbooks minimum. Do not over-bet just to meet the minimum.</div>'
+            : '';
+
+          kellyDiv.innerHTML =
+            '<div class="badge-ev ev-yes">' +
+            '+EV VALUE FOUND (+' + k.evPercent + '% EV)<br/>' +
+            'Recommended Quarter-Kelly: ' + k.stakePercent + '% &rarr; <strong>' + k.recommendedStakeNgn.toLocaleString() + '</strong>' +
+            minWarning +
+            '<button class="save-btn" onclick="saveCurrentBet()">Save to My Device Ledger</button>' +
+            '</div>';
+        }
+      } else {
+        latestEvaluatedBet = null;
+        kellyDiv.innerHTML = '';
+      }
+    }
+
+    function saveCurrentBet() {
+      if (!latestEvaluatedBet) return;
+      var ledger = JSON.parse(localStorage.getItem('quantodds_ledger')) || new Array();
+      ledger.unshift({
+        date: new Date().toLocaleDateString(),
+        match: latestEvaluatedBet.match,
+        market: latestEvaluatedBet.market,
+        fairOdds: latestEvaluatedBet.fairOdds.toFixed(2),
+        bookieOdds: latestEvaluatedBet.bookieOdds.toFixed(2),
+        evPct: '+' + latestEvaluatedBet.evPct + '%',
+        stakeNgn: '₦' + latestEvaluatedBet.stakeNgn.toLocaleString()
+      });
+      localStorage.setItem('quantodds_ledger', JSON.stringify(ledger));
+      renderLedger();
+      alert('Saved to your device ledger!');
+    }
+
+    function renderLedger() {
+      var ledger = JSON.parse(localStorage.getItem('quantodds_ledger')) || new Array();
+      var container = document.getElementById('ledgerList');
+      if (ledger.length === 0) {
+        container.innerHTML = 'No +EV bets saved yet.';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < ledger.length; i++) {
+        var b = ledger[i];
+        html += '<div style="padding:10px 0; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+          '<div><strong style="color:#f8fafc;">' + b.match + '</strong> — ' + b.market + '<br/>' +
+          '<span>Fair: ' + b.fairOdds + ' | Taken: ' + b.bookieOdds + ' (' + b.evPct + ') &bull; <strong>' + b.stakeNgn + '</strong></span></div>' +
+          '<button onclick="deleteBet(' + i + ')" style="width:auto; padding:6px 10px; margin:0; background:#334155; color:#fca5a5; font-size:0.78rem;">&times;</button>' +
+          '</div>';
+      }
+      container.innerHTML = html;
+    }
+
+    function deleteBet(index) {
+      var ledger = JSON.parse(localStorage.getItem('quantodds_ledger')) || new Array();
+      ledger.splice(index, 1);
+      localStorage.setItem('quantodds_ledger', JSON.stringify(ledger));
+      renderLedger();
+    }
+
+    function exportLedgerCsv() {
+      var ledger = JSON.parse(localStorage.getItem('quantodds_ledger')) || new Array();
+      if (ledger.length === 0) { alert('No saved bets to export.'); return; }
+      var csv = 'Date,Match,Market,FairOdds,TakenOdds,EV,Stake\n';
+      for (var i = 0; i < ledger.length; i++) {
+        var b = ledger[i];
+        csv += '"' + b.date + '","' + b.match + '","' + b.market + '",' + b.fairOdds + ',' + b.bookieOdds + ',' + b.evPct + ',"' + b.stakeNgn + '"\n';
+      }
+      var blob = new Blob([csv], { type: 'text/csv' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'quantodds_ledger.csv';
+      a.click();
+    }
+
+    loadLeague();
+    renderLedger();
   </script>
- </body>
+</body>
 </html>
