@@ -218,7 +218,7 @@
         var k = data.kelly;
         if (!k.isValue) {
           latestEvaluatedBet = null;
-          kellyDiv.innerHTML = '<div class="badge-ev ev-no">NO BET! (' + k.evPercent + '% EV) — Below the safety threshold of +2.0% of Fair Odds)</div>';
+          kellyDiv.innerHTML = '<div class="badge-ev ev-no">NO BET! (' + k.evPercent + '% EV) — Below the safety threshold of +2.0% of Fair Odds</div>';
         } else {
           latestEvaluatedBet = {
             match: matchTitle,
@@ -236,7 +236,7 @@
           kellyDiv.innerHTML =
             '<div class="badge-ev ev-yes">' +
             '+EV VALUE FOUND (+' + k.evPercent + '% EV)<br/>' +
-            'Recommended Quarter-Kelly: ' + k.stakePercent + '% &rarr; <strong>' + k.recommendedStakeNgn.toLocaleString() + '</strong>' + 'of your total Bankroll' +
+            'Recommended Quarter-Kelly: ' + k.stakePercent + '% &rarr; <strong>' + k.recommendedStakeNgn.toLocaleString() + '</strong>' + ' from your total Bankroll' +
             minWarning +
             '<button class="save-btn" onclick="saveCurrentBet()">Save to My Ledger</button>' +
             '</div>';
