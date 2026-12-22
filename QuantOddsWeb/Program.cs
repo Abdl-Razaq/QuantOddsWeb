@@ -163,7 +163,8 @@ app.MapPost("/api/predict", (PredictionRequest req, IMemoryCache cache) =>
 // ============================================================================
 // ENDPOINT 3: PROTECTED DAILY STATS & HEALTH PING
 // ============================================================================
-app.MapGet("/api/health", () => Results.Ok(new { status = "alive", utc = DateTime.UtcNow }));
+app.MapMethods("/api/health", new[] { "GET", "HEAD" }, () => Results.Ok());
+
 
 app.MapGet("/api/stats", (string? key) =>
 {
